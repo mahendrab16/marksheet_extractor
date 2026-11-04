@@ -1,0 +1,28 @@
+# Git
+.git
+.gitignore
+
+# Frontend build artifacts and dependencies
+frontend/node_modules
+frontend/dist
+frontend/.env*
+
+# Python caches and virtual environments
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/*.pyd
+venv/
+.venv/
+backend/instance/*.sqlite
+backend/instance/*.db
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# IDEs & System files
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+*.log
+
