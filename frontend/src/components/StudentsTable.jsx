@@ -24,26 +24,32 @@ export default function StudentsTable({ students = [], onRefresh, loading = fals
       window.URL.revokeObjectURL(url)
     } catch (err) {
       console.error('Export failed:', err)
-      setErrorMsg('Failed to export student records to Excel.')
+      let detail = 'Failed to export student records to Excel.'
+      if (err.response?.data instanceof Blob) {
+        try {
+          const text = await err.response.data.text()
+          const json = JSON.parse(text)
+          if (json.error) detail = json.error
+        } catch (_) {}
+      } else if (err.response?.data?.error) {
+        detail = err.response.data.error
+      }
+      setErrorMsg(detail)
     } finally {
       setExporting(false)
     }
   }
 
-  // Filter students by search term
+  // Filter students by search term (safely cast fields to string to avoid type errors)
   const filteredStudents = useMemo(() => {
     if (!searchTerm.trim()) return students
     const term = searchTerm.toLowerCase()
-    return students.filter(s =>
-      (s.name && s.name.toLowerCase().includes(term)) ||
-      (s.roll && s.roll.toLowerCase().includes(term))
-    )
+    return students.filter(s => {
+      const name = String(s.name || '').toLowerCase()
+      const roll = String(s.roll || '').toLowerCase()
+      return name.includes(term) || roll.includes(term)
+    })
   }, [students, searchTerm])
-
-  // Count total mark entries
-  const totalEntries = useMemo(() => {
-    return filteredStudents.reduce((acc, s) => acc + (s.marks?.length || 1), 0)
-  }, [filteredStudents])
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">

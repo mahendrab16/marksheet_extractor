@@ -57,7 +57,7 @@ def parse_marksheet_pdf(filepath):
                     for table in tables:
                         if len(table) < 2:
                             continue
-                        headers = [(h or '').strip().lower() for h in table[0]]
+                        headers = [str(h or '').strip().lower() for h in table[0]]
                         for row in table[1:]:
                             record = {
                                 'subjects': [],
@@ -65,7 +65,7 @@ def parse_marksheet_pdf(filepath):
                             }
                             for i, cell in enumerate(row):
                                 header = headers[i] if i < len(headers) else ''
-                                val = (cell or '').strip()
+                                val = str(cell or '').strip()
                                 if 'roll' in header:
                                     record['roll'] = val
                                 elif 'name' in header:
@@ -76,7 +76,7 @@ def parse_marksheet_pdf(filepath):
                                     record['marks'].append(val)
                                 elif 'grade' in header:
                                     record['grade'] = val
-                            
+
                             # Only accept if roll or name was found
                             if record.get('roll') or record.get('name'):
                                 record.setdefault('roll', 'NA')

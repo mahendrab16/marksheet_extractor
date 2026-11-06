@@ -9,7 +9,7 @@ class Upload(db.Model):
     file_path = db.Column(db.String(1024))
     created_at = db.Column(db.DateTime, server_default=db.func.now())
     status = db.Column(db.String(32), default='parsed')
-    note = db.Column(db.String(512))
+    note = db.Column(db.Text)
 
     errors = db.relationship('ParseError', backref='upload', cascade='all, delete-orphan')
     students = db.relationship('Student', backref='upload', cascade='all, delete-orphan')
@@ -71,7 +71,7 @@ class ParseError(db.Model):
     __tablename__ = 'parse_errors'
     id = db.Column(db.Integer, primary_key=True)
     upload_id = db.Column(db.Integer, db.ForeignKey('uploads.id', ondelete='CASCADE'), nullable=True)
-    message = db.Column(db.String(1024))
+    message = db.Column(db.Text)
     created_at = db.Column(db.DateTime, server_default=db.func.now())
 
     def to_dict(self):

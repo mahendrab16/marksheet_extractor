@@ -111,6 +111,7 @@ export default function Upload({ onUploaded }) {
           <input
             type="file"
             accept=".pdf,application/pdf"
+            onClick={(e) => { e.target.value = null }}
             onChange={handleFileChange}
             disabled={loading || confirming}
             className="block w-full text-sm text-gray-500
