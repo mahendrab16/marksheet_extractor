@@ -9,7 +9,7 @@ from flask_cors import CORS
 from werkzeug.utils import secure_filename
 from dotenv import load_dotenv
 from sqlalchemy import text
-import pandas as pd
+import openpyxl
 
 try:
     from models import db, Upload, Student, Mark, ParseError
@@ -149,7 +149,7 @@ def create_app(test_config=None):
             logger.error(f"Failed to cache parsed data for upload {upl.id}: {e}")
 
         for err_msg in errors:
-            db.session.add(ParseError(upload_id=upl.id, message=err_msg))
+            db.session.add(ParseError(upload_id=upl.id, message=str(err_msg)))
         db.session.commit()
 
         logger.info(f"Upload {upl.id} processed successfully: {len(rows)} rows, {len(errors)} errors")
@@ -310,14 +310,16 @@ def create_app(test_config=None):
                     "Grade": ""
                 })
 
-        if not rows:
-            # Provide template headers even when database is empty
-            df = pd.DataFrame(columns=["Roll", "Name", "Subject", "Marks", "Grade"])
-        else:
-            df = pd.DataFrame(rows)
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = "Students"
+        ws.append(["Roll", "Name", "Subject", "Marks", "Grade"])
+
+        for r in rows:
+            ws.append([r["Roll"], r["Name"], r["Subject"], r["Marks"], r["Grade"]])
 
         buf = BytesIO()
-        df.to_excel(buf, index=False, engine="openpyxl")
+        wb.save(buf)
         buf.seek(0)
 
         return send_file(
