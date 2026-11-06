@@ -16,10 +16,9 @@ A full-stack web application for extracting student grades from PDF marksheets (
   - Persistent storage in SQLite or PostgreSQL using SQLAlchemy.
   - One-click export to Excel (`.xlsx`) via pandas and openpyxl.
 - **Production-Ready Deployment**:
-  - Containerized with Docker and Docker Compose.
+  - Multi-container architecture with Docker Compose.
   - Production WSGI (`gunicorn`) with multi-worker timeouts for heavy PDF extraction.
   - Nginx reverse proxy with gzip compression and client-side routing.
-  - Pre-configured single-container mode for Render, Railway, Cloud Run, and Fly.io.
 
 ---
 
@@ -28,16 +27,13 @@ A full-stack web application for extracting student grades from PDF marksheets (
 ```
 marksheet-extractor/
 ├── backend/
-│   ├── instance/              # SQLite database storage (db.sqlite)
-│   ├── uploads/               # Uploaded PDF marksheets & cached JSON
-│   ├── app.py                 # Flask factory, API endpoints & static file server
+│   ├── uploads/               # Uploaded PDF marksheets & runtime cache
+│   ├── app.py                 # Flask app factory, API endpoints & handlers
 │   ├── models.py              # SQLAlchemy database models (Upload, Student, Mark)
 │   ├── parsing_utils.py       # PDF extraction logic (pdfplumber + Tesseract OCR)
 │   ├── wsgi.py                # Production WSGI entry point
 │   ├── requirements.txt       # Python dependencies (Flask, Gunicorn, Pillow, etc.)
-│   ├── Dockerfile             # Backend container image with Tesseract OCR
-│   ├── .dockerignore
-│   └── .env.example
+│   └── Dockerfile             # Backend container image with Tesseract OCR
 ├── frontend/
 │   ├── src/
 │   │   ├── components/
@@ -52,21 +48,13 @@ marksheet-extractor/
 │   ├── tailwind.config.cjs    # Tailwind CSS configuration
 │   ├── postcss.config.cjs     # PostCSS plugins
 │   ├── package.json           # Frontend dependencies (React 18, Vite 5, Tailwind 3)
+│   ├── package-lock.json      # Locked dependencies for reproducible builds
 │   ├── nginx.conf             # Production Nginx reverse proxy config
-│   ├── Dockerfile             # Multi-stage frontend container image
-│   ├── .dockerignore
-│   └── .env.example
-├── .github/
-│   └── workflows/
-│       └── ci.yml             # GitHub Actions CI & build verification
+│   └── Dockerfile             # Multi-stage frontend container image
 ├── docker-compose.yml         # Full-stack multi-container orchestration
-├── Dockerfile                 # Unified single-container PaaS deployment
-├── Procfile                   # Process file for Heroku / Railway
-├── railway.json               # Railway deployment configuration
-├── render.yaml                # Render Blueprint configuration
-├── DEPLOYMENT.md              # In-depth production deployment guide
-├── .env.example               # Root environment variable template
-├── .gitignore
+├── .dockerignore              # Docker build exclusions
+├── .env.example               # Environment variables template
+├── .gitignore                 # Git exclusions (node_modules, caches, db)
 └── README.md
 ```
 
@@ -77,7 +65,7 @@ marksheet-extractor/
 ### Prerequisites
 - Node.js 18+ & npm
 - Python 3.10+
-- Tesseract OCR (Optional for scanned PDFs):
+- Tesseract OCR (Optional, required for scanned PDFs):
   - Windows: [UB-Mannheim/tesseract](https://github.com/UB-Mannheim/tesseract/wiki)
   - Ubuntu/Debian: `sudo apt-get install tesseract-ocr tesseract-ocr-eng`
   - macOS: `brew install tesseract`
@@ -109,6 +97,8 @@ Frontend runs on `http://localhost:5173`. Requests to `/api/*` are automatically
 
 ## 🐳 Quick Start (Production via Docker Compose)
 
+The easiest way to run the entire stack in production:
+
 ```bash
 # 1. Copy environment template
 cp .env.example .env
@@ -121,11 +111,26 @@ docker compose up -d --build
 # API Health: http://localhost:80/api/health
 ```
 
+To stop containers:
+```bash
+docker compose down
+```
+
 ---
 
-## ☁️ Cloud Deployment
+## ⚙️ Environment Variables
 
-Detailed step-by-step instructions for **Render**, **Railway**, **Google Cloud Run**, **Vercel**, and **Linux VPS** are available in [DEPLOYMENT.md](file:///e:/marksheet-extractor/marksheet-extractor/DEPLOYMENT.md).
+Copy `.env.example` to `.env` and adjust as needed:
+
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `SECRET_KEY` | `marksheet-production-secret-key` | Cryptographic secret for Flask sessions. |
+| `DATABASE_URL` | `sqlite:////app/instance/db.sqlite` | SQLite or PostgreSQL database connection string. |
+| `CORS_ORIGINS` | `*` | Allowed CORS origins for external frontends. |
+| `MAX_CONTENT_LENGTH_MB` | `25` | Maximum upload size for PDF files (in MB). |
+| `FRONTEND_PORT` | `80` | Port for the Nginx frontend web server. |
+| `BACKEND_PORT` | `5000` | Port for the Gunicorn backend API. |
+| `VITE_API_BASE_URL` | *(empty)* | Custom backend URL if frontend is hosted separately. |
 
 ---
 
