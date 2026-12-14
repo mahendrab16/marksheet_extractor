@@ -136,3 +136,4 @@ Copy `.env.example` to `.env` and adjust as needed:
 
 ## 📄 License
 MIT
+
